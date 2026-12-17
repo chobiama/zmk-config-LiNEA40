@@ -18,6 +18,8 @@
 #define SYMNUM 6
 #define FUNC 7
 #define WIRELESS 8
+#define WIN_JIS 9
+#define SYMNUM_JIS 10
 
 // mouse cursor
 &mmv {
@@ -56,7 +58,7 @@
 
 &trackball_listener {
     scroller {
-        layers = <SYMNUM>;
+        layers = <SYMNUM SYMNUM_JIS>;
         input-processors =
             <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
             <&zip_xy_to_scroll_mapper>;
@@ -83,6 +85,74 @@
             #binding-cells = <0>;
             tapping-term-ms = <200>;
             bindings = <&kp Q>, <&kp ESC>;
+        };
+
+        // ---- JIS (OS のキーボード設定が日本語配列の Windows) 用 ----
+        // 通常時と Shift 時で US 配列と違う記号になるキーを mod-morph で分ける
+
+        // ; と :
+        jis_semi: jis_semi {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS ; :";
+            #binding-cells = <0>;
+            bindings = <&kp SEMICOLON>, <&kp SINGLE_QUOTE>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // ' と "
+        jis_sqt: jis_sqt {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS ' \"";
+            #binding-cells = <0>;
+            bindings = <&kp LS(NUMBER_7)>, <&kp LS(NUMBER_2)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // ` と ~
+        jis_grave: jis_grave {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS ` ~";
+            #binding-cells = <0>;
+            bindings = <&kp LS(LEFT_BRACKET)>, <&kp LS(EQUAL)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // - と _
+        jis_minus: jis_minus {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS - _";
+            #binding-cells = <0>;
+            bindings = <&kp MINUS>, <&kp LS(INT1)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // = と +
+        jis_equal: jis_equal {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS = +";
+            #binding-cells = <0>;
+            bindings = <&kp LS(MINUS)>, <&kp LS(SEMICOLON)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // \ と |
+        jis_bslh: jis_bslh {
+            compatible = "zmk,behavior-mod-morph";
+            display-name = "JIS \\ |";
+            #binding-cells = <0>;
+            bindings = <&kp INT1>, <&kp LS(INT3)>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // 長押しでレイヤー、タップで JIS の ; :（&lt と同じ設定）
+        // 使い方: &lt_jis_semi <レイヤー> 0
+        lt_jis_semi: lt_jis_semi {
+            compatible = "zmk,behavior-hold-tap";
+            display-name = "LT JIS ; :";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <200>;
+            bindings = <&mo>, <&jis_semi>;
         };
     };
 
@@ -172,9 +242,33 @@
         WIRELESS {
             bindings = <
                 &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4                         &bt BT_SEL 0    &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4
-                &trans        &trans        &trans        &trans        &trans                               &to 0           &to 0         &to 2         &trans        &trans
+                &trans        &trans        &trans        &trans        &trans                               &to 0           &to 0         &to 2         &to WIN_JIS   &trans
                 &trans        &trans        &trans        &trans        &trans                               &trans          &trans        &trans        &trans        &bt BT_CLR
                 &trans        &trans        &trans        &trans        &trans        &trans    &bootloader  &studio_unlock                &trans        &trans        &bt BT_CLR_ALL
+            >;
+            sensor-bindings = <&rsr_trans>;
+        };
+
+        // Win の上に重ねる差分レイヤー。JIS で変わるキー以外は &trans で Win (0) に落とす。
+        // 右手 2 段目右端の &mt RSHIFT MINUS は Func の End / Win_sub の Win+↑ を隠さないよう &trans のまま
+        // （このキーを Shift と押すと JIS では = になる。_ は SymNum_JIS の - を Shift と押して出す）
+        WIN_JIS {
+            bindings = <
+                &trans  &trans  &trans  &trans  &trans                                                  &trans  &trans  &trans                       &trans    &trans
+                &trans  &trans  &trans  &trans  &trans                                                  &trans  &trans  &trans                       &trans    &trans
+                &trans  &trans  &trans  &trans  &trans                                                  &trans  &trans  &trans                       &trans    &trans
+                &trans  &trans  &trans  &trans  &lt SYMNUM_JIS LANG1  &trans    &trans  &trans                  &lt_jis_semi WIRELESS 0  &jis_sqt  &trans
+            >;
+            sensor-bindings = <&rsr_trans>;
+        };
+
+        // SymNum の JIS 版（記号を JIS 配列の位置のキーコードに置き換え）
+        SYMNUM_JIS {
+            bindings = <
+                &jis_grave     &kp EXCLAMATION  &kp QUESTION  &kp RIGHT_BRACKET   &kp NON_US_HASH                                 &kp FSLH      &kp NUMBER_7  &kp NUMBER_8  &kp NUMBER_9  &kp LS(SINGLE_QUOTE)
+                &kp LS(EQUAL)  &kp LS(NUMBER_6) &kp HASH      &kp LS(RIGHT_BRACKET) &kp LS(NON_US_HASH)                           &trans        &kp NUMBER_4  &kp NUMBER_5  &kp NUMBER_6  &jis_minus
+                &kp DOLLAR     &kp LEFT_BRACKET &kp PERCENT   &kp LS(NUMBER_8)    &kp LS(NUMBER_9)                                &kp NUMBER_0  &kp NUMBER_1  &kp NUMBER_2  &kp NUMBER_3  &kp LS(SEMICOLON)
+                &jis_bslh      &kp LS(INT3)     &trans        &trans              &trans                 &trans    &kp BACKSPACE  &jis_equal                  &kp PERIOD    &kp COMMA     &kp ESCAPE
             >;
             sensor-bindings = <&rsr_trans>;
         };
